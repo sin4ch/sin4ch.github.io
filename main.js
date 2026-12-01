@@ -326,7 +326,7 @@ function initSectionFilters() {
       if (originalMeta) currentGroup = originalMeta;
       item.dataset.filterGroup = currentGroup;
       item.dataset.originalMeta = originalMeta;
-      item.dataset.filterCategory = badge?.textContent.trim().toLowerCase() || '';
+      item.dataset.filterCategory = badge?.textContent.trim().toLowerCase().replace(/\s+/g, '-') || '';
     });
 
     function itemMatchesFilter(item, selected) {

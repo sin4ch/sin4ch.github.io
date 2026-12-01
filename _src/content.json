@@ -333,6 +333,13 @@
     },
     {
       "year": "2025",
+      "title": "What really is intelligence?",
+      "url": "https://x.com/sin4ch/status/1948458960702287920",
+      "type": "x post",
+      "date": "Jul 24"
+    },
+    {
+      "year": "2025",
       "title": "Deploying a FastAPI Number Classification API with Docker, Nginx, and AWS EC2",
       "url": "https://medium.com/@sin4ch/deploying-a-fastapi-number-classification-api-with-docker-nginx-and-aws-ec2-fe2358ef7835",
       "type": "walkthrough",
