@@ -39,41 +39,28 @@ function syncRouteControlsFromUrl() {
   if (url.href !== window.location.href) history.replaceState(null, '', url);
 }
 
-function waitForSiteStyles() {
-  const stylesheet = document.getElementById('site-stylesheet');
-  if (!stylesheet || stylesheet.dataset.loaded === 'true') return Promise.resolve();
-  return new Promise((resolve) => {
-    window.addEventListener('site-styles-ready', resolve, { once: true });
-  });
-}
-
 async function initLoadingSequence() {
-  if (fromSite) {
-    await window.PortfolioGallery.loadGalleryData();
-    window.PortfolioGallery.buildGalleryGrid();
-    mainWrapper.classList.add('visible');
-    showPage();
-    prefetchPages();
-    window.PortfolioGallery.loadPhotoCarousel();
-    window.PortfolioGallery.loadRemainingImages();
-    return;
+  if (!fromSite) {
+    loadingProgress.report('scripts');
+    await Promise.all([
+      window.siteStylesReady,
+      document.fonts.load('1rem InterVariable'),
+      window.PortfolioGallery.preloadInitialImages(loadingProgress)
+    ]);
+    loadingProgress.complete();
+    await loadingProgress.waitFor(99.5);
+    loadingPercentage.textContent = '100%';
   }
-  loadingProgress.report('scripts');
-  await Promise.all([
-    waitForSiteStyles(),
-    document.fonts.load('1rem InterVariable'),
-    window.PortfolioGallery.preloadInitialImages(loadingProgress)
-  ]);
-  loadingProgress.complete();
-  await loadingProgress.waitFor(99.5);
-  completeLoading();
+  await window.PortfolioGallery.loadGalleryData();
+  window.PortfolioGallery.buildGalleryGrid();
   prefetchPages();
   window.PortfolioGallery.loadRemainingImages();
-}
-
-function completeLoading() {
-  loadingPercentage.textContent = '100%';
-  window.PortfolioGallery.buildGalleryGrid();
+  if (fromSite) {
+    mainWrapper.classList.add('visible');
+    showPage();
+    window.PortfolioGallery.loadPhotoCarousel();
+    return;
+  }
   setTimeout(() => {
     loadingScreen.classList.add('hidden');
     document.documentElement.classList.remove('loading-active');
@@ -81,12 +68,12 @@ function completeLoading() {
     showPage();
     setTimeout(updatePinnedFilter, 100);
     setTimeout(() => {
+      loadingScreen.style.display = 'none';
+    }, 800);
+    setTimeout(() => {
       positionCarousel();
       window.PortfolioGallery.loadPhotoCarousel();
     }, 850);
-    setTimeout(() => {
-      loadingScreen.style.display = 'none';
-    }, 800);
   }, 300);
 }
 

@@ -6,11 +6,6 @@ dist/
 coverage/
 playwright-report/
 test-results/
-sin4ch-review-*/
-CODE_REVIEW_*.md
 AGENTS.md
 wrangler.jsonc
 vite.config.js
-scraper.py
-main.py
-notion_links.json

@@ -304,8 +304,10 @@
 
       frame = requestAnimationFrame(animate);
       const stylesheet = document.getElementById('site-stylesheet');
-      if (stylesheet?.dataset.loaded === 'true') window.LoadingProgress.report('styles');
-      else window.addEventListener('site-styles-ready', () => window.LoadingProgress.report('styles'), { once: true });
+      window.siteStylesReady = stylesheet?.dataset.loaded === 'true'
+        ? Promise.resolve()
+        : new Promise((resolve) => window.addEventListener('site-styles-ready', resolve, { once: true }));
+      window.siteStylesReady.then(() => window.LoadingProgress.report('styles'));
     })();
   </script>
   <noscript><style>.loading-screen { display: none; }</style></noscript>

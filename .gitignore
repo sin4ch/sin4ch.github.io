@@ -1,14 +1,3 @@
-# Scraper script (local tool, not part of portfolio)
-scraper.py
-main.py
-
-# Python environment
-.venv/
-.python-version
-
-# Output/debug files
-notion_links.json
-
 # Local preview settings and generated tool output
 /vite.config.js
 node_modules/
@@ -17,9 +6,6 @@ node_modules/
 /coverage/
 /playwright-report/
 /test-results/
-/sin4ch-review-*/
-/CODE_REVIEW_*.md
-/.impeccable/
 
 # Local credentials and operating system files
 .env
