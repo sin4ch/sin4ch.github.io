@@ -123,6 +123,22 @@ button:focus:not(:focus-visible),
   transform: none;
 }
 
+html.from-site .main-wrapper {
+  transform: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.15s;
+  }
+}
+
 .layout {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr 1fr;
@@ -354,22 +370,13 @@ body.is-resizing .sidebar {
 
 section {
   position: relative;
-  display: none;
+  display: flex;
   flex-direction: column;
   min-height: calc(100vh - (var(--spacing) * 2));
   min-height: calc(100svh - (var(--spacing) * 2));
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
   overflow: visible;
   padding-bottom: var(--spacing);
   touch-action: pan-y pinch-zoom;
-}
-
-section.active {
-  display: flex;
-  opacity: 1;
-  visibility: visible;
 }
 
 section.filter-compact {

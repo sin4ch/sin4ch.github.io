@@ -5,9 +5,9 @@ const loadingScreen = document.getElementById('loading-screen');
 const loadingPercentage = document.getElementById('loading-percentage');
 const loadingProgress = window.LoadingProgress;
 const mainWrapper = document.getElementById('main-wrapper');
-const navItems = document.querySelectorAll('.nav-item');
-const sections = document.querySelectorAll('section');
-const sectionIds = [...sections].map(section => section.id);
+let section = document.querySelector('section.active');
+let isHome = section.id === 'home';
+const fromSite = document.documentElement.classList.contains('from-site');
 const hamburger = document.getElementById('hamburger');
 const sidebar = document.getElementById('sidebar');
 const mobileQuery = window.matchMedia('(max-width: 768px)');
@@ -15,26 +15,6 @@ const routeControls = new Map();
 
 document.querySelector('.mobile-menu-contact')
   .append(...document.querySelector('.contact-links').cloneNode(true).children);
-
-function getSectionPath(sectionId) {
-  return sectionId === 'home' ? '/' : `/${sectionId}/`;
-}
-
-function toSection(route) {
-  return sectionIds.includes(route) ? route : 'home';
-}
-
-function getPathRoute() {
-  return window.location.pathname.replace(/^\/|\/$/g, '').toLowerCase();
-}
-
-function getQueryRoute() {
-  return new URLSearchParams(window.location.search).get('section')?.toLowerCase() || '';
-}
-
-function currentUrl() {
-  return window.location.pathname + window.location.search + window.location.hash;
-}
 
 function cycleFocus(event, elements) {
   event.preventDefault();
@@ -46,52 +26,17 @@ function cycleFocus(event, elements) {
   elements[next].focus();
 }
 
-function updateRouteControlQuery(sectionId, value, defaultValue) {
+function updateRouteControlQuery(value, defaultValue) {
   const url = new URL(window.location.href);
-  url.pathname = getSectionPath(sectionId);
-  url.searchParams.delete('section');
   if (value === defaultValue) url.searchParams.delete('sort');
   else url.searchParams.set('sort', value);
-  history.pushState({ ...(history.state || {}), section: sectionId, sort: value }, '', url.pathname + url.search + url.hash);
+  history.pushState(null, '', url);
 }
 
-function syncRouteControlsFromUrl(sectionId) {
+function syncRouteControlsFromUrl() {
   const url = new URL(window.location.href);
-  const keepSort = routeControls.get(sectionId)?.sync(url.searchParams.get('sort'));
-  url.searchParams.delete('section');
-  if (!keepSort) url.searchParams.delete('sort');
-  const nextUrl = url.pathname + url.search + url.hash;
-  if (nextUrl !== currentUrl()) {
-    history.replaceState({ ...(history.state || {}), section: sectionId }, '', nextUrl);
-  }
-}
-
-function setElementTag(element, tagName) {
-  if (!element || element.tagName.toLowerCase() === tagName) return element;
-  const replacement = document.createElement(tagName);
-  for (const attribute of element.attributes) {
-    replacement.setAttribute(attribute.name, attribute.value);
-  }
-  replacement.textContent = element.textContent;
-  element.replaceWith(replacement);
-  return replacement;
-}
-
-function syncPageHeading(targetId) {
-  const isHome = targetId === 'home';
-  setElementTag(document.querySelector('.home-name'), isHome ? 'h1' : 'span');
-  const mobileTitle = setElementTag(document.getElementById('mobileSectionTitle'), isHome ? 'span' : 'h1');
-  if (!mobileTitle) return;
-  const activeNav = [...navItems].find(nav => nav.dataset.target === targetId);
-  mobileTitle.textContent = isHome ? '' : (activeNav?.textContent.trim() || targetId);
-}
-
-function syncPageMetadata(targetId) {
-  document.title = document.getElementById(targetId)?.dataset.title || document.getElementById('home').dataset.title;
-  const canonical = document.querySelector('link[rel="canonical"]');
-  if (canonical) {
-    canonical.href = new URL(getSectionPath(targetId), window.location.origin).href;
-  }
+  if (!routeControls.get(section.id)?.sync(url.searchParams.get('sort'))) url.searchParams.delete('sort');
+  if (url.href !== window.location.href) history.replaceState(null, '', url);
 }
 
 function waitForSiteStyles() {
@@ -103,6 +48,16 @@ function waitForSiteStyles() {
 }
 
 async function initLoadingSequence() {
+  if (fromSite) {
+    await window.PortfolioGallery.loadGalleryData();
+    window.PortfolioGallery.buildGalleryGrid();
+    mainWrapper.classList.add('visible');
+    showPage();
+    window.PortfolioGallery.loadPhotoCarousel();
+    window.PortfolioGallery.loadRemainingImages();
+    prefetchPages();
+    return;
+  }
   loadingProgress.report('scripts');
   await Promise.all([
     waitForSiteStyles(),
@@ -113,6 +68,7 @@ async function initLoadingSequence() {
   await loadingProgress.waitFor(99.5);
   completeLoading();
   window.PortfolioGallery.loadRemainingImages();
+  prefetchPages();
 }
 
 function completeLoading() {
@@ -122,7 +78,7 @@ function completeLoading() {
     loadingScreen.classList.add('hidden');
     document.documentElement.classList.remove('loading-active');
     mainWrapper.classList.add('visible');
-    handleInitialRoute();
+    showPage();
     setTimeout(updatePinnedFilter, 100);
     setTimeout(() => {
       positionCarousel();
@@ -134,53 +90,95 @@ function completeLoading() {
   }, 300);
 }
 
-function showSection(targetId, updateUrl = true) {
-  if (window.PortfolioGallery.isLightboxOpen()) {
-    window.PortfolioGallery.closeLightbox();
-  }
-
-  const isHome = targetId === 'home';
-  sections.forEach(section => section.classList.toggle('active', section.id === targetId));
-  if (document.getElementById(targetId)) window.scrollTo({ top: 0, behavior: 'auto' });
-  navItems.forEach(nav => {
-    const isActive = nav.dataset.target === targetId;
-    nav.classList.toggle('active', isActive);
-    if (isActive) nav.setAttribute('aria-current', 'page');
-    else nav.removeAttribute('aria-current');
-  });
-  syncPageHeading(targetId);
-  syncPageMetadata(targetId);
-  if (updateUrl) {
-    history.pushState({ section: targetId }, '', getSectionPath(targetId));
-  }
-  syncRouteControlsFromUrl(targetId);
+function showPage() {
+  syncRouteControlsFromUrl();
   const carouselWrapper = document.getElementById('carousel-wrapper');
   if (carouselWrapper) {
     carouselWrapper.classList.toggle('visible', isHome);
     carouselWrapper.classList.toggle('hidden', !isHome);
   }
-  document.documentElement.classList.toggle('home-active', isHome);
-  window.PortfolioGallery.onSectionChange(targetId);
+  window.PortfolioGallery.onSectionChange(section.id);
   packFilterRows();
   positionCarousel();
   updatePinnedFilter();
 }
 
-function handleInitialRoute() {
-  const targetSection = toSection(getQueryRoute() || getPathRoute() || 'home');
-  const url = new URL(window.location.href);
-  url.pathname = getSectionPath(targetSection);
-  url.searchParams.delete('section');
-  history.replaceState({ section: targetSection }, '', url.pathname + url.search + url.hash);
-  showSection(targetSection, false);
+const pages = new Map();
+const pagePath = id => id === 'home' ? '/' : `/${id}/`;
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function loadPage(path) {
+  if (!pages.has(path)) {
+    pages.set(path, fetch(path)
+      .then(response => {
+        if (!response.ok) throw new Error(`Could not load ${path}`);
+        return response.text();
+      })
+      .then(html => new DOMParser().parseFromString(html, 'text/html'))
+      .catch(error => {
+        pages.delete(path);
+        throw error;
+      }));
+  }
+  return pages.get(path);
 }
 
-function navigate(targetId) {
-  if (sidebar.classList.contains('menu-open')) showMenuSection(targetId);
-  else showSection(targetId);
+function prefetchPages() {
+  sidebar.querySelectorAll('a.nav-item').forEach(link => loadPage(link.pathname).catch(() => {}));
 }
 
-document.getElementById('mobileProfilePhoto')?.addEventListener('click', () => navigate('home'));
+let latestGoTo = 0;
+
+async function goTo(path, push = true) {
+  const request = ++latestGoTo;
+  let page;
+  try {
+    page = await loadPage(path);
+  } catch {
+    if (request === latestGoTo) window.location.assign(path);
+    return;
+  }
+  if (request !== latestGoTo) return;
+  const swap = () => {
+    window.PortfolioGallery.closeLightbox();
+    sidebar.style.transition = 'none';
+    closeMobileMenu();
+    sidebar.offsetHeight;
+    sidebar.style.transition = '';
+    const next = document.importNode(page.querySelector('section.active'), true);
+    section.replaceWith(next);
+    section = next;
+    isHome = section.id === 'home';
+    document.title = page.title;
+    document.querySelector('link[rel="canonical"]').href = page.querySelector('link[rel="canonical"]').href;
+    document.getElementById('mobileSectionTitle').replaceWith(document.importNode(page.getElementById('mobileSectionTitle'), true));
+    document.documentElement.classList.toggle('home-active', isHome);
+    sidebar.querySelectorAll('a.nav-item').forEach(link => {
+      const isActive = link.dataset.target === section.id;
+      link.classList.toggle('active', isActive);
+      if (isActive) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    if (push && window.location.pathname + window.location.search !== path) history.pushState(null, '', path);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    initSection();
+    window.PortfolioGallery.buildGalleryGrid();
+    showPage();
+  };
+  if (document.startViewTransition && !reducedMotionQuery.matches) document.startViewTransition(swap).ready.catch(() => {});
+  else swap();
+}
+
+document.addEventListener('click', event => {
+  const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+  if (!link || event.defaultPrevented || event.button !== 0 || link.target ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+      link.origin !== window.location.origin || !pages.has(link.pathname)) return;
+  event.preventDefault();
+  goTo(link.pathname);
+});
+
+document.getElementById('mobileProfilePhoto')?.addEventListener('click', () => goTo('/'));
 
 function getFocusableMenuElements() {
   return [...sidebar.querySelectorAll('button, a[href]'),
@@ -232,14 +230,6 @@ function closeMobileMenu(options = {}) {
   }
 }
 
-function showMenuSection(targetId) {
-  sections.forEach(s => s.style.transition = 'none');
-  closeMobileMenu();
-  showSection(targetId);
-  document.body.offsetHeight;
-  sections.forEach(s => s.style.transition = '');
-}
-
 function handleMenuKeydown(event) {
   if (event.key === 'Escape') closeMobileMenu({ focusHamburger: true });
   else if (event.key === 'Tab') cycleFocus(event, getFocusableMenuElements());
@@ -250,33 +240,13 @@ hamburger.addEventListener('click', () => {
   else openMobileMenu();
 });
 
-sidebar.addEventListener('click', event => {
-  const link = event.target instanceof Element
-    ? event.target.closest('a.nav-item[href]')
-    : null;
-  if (!link || event.defaultPrevented || event.button !== 0 ||
-      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
-      link.hasAttribute('download') || (link.target && link.target !== '_self')) {
-    return;
-  }
-
-  const targetId = link.dataset.target;
-  if (!sectionIds.includes(targetId)) return;
-  const destination = new URL(link.href, window.location.href);
-  if (destination.origin !== window.location.origin) return;
-  const destinationRoute = destination.pathname.replace(/^\/|\/$/g, '').toLowerCase() || 'home';
-  if (destinationRoute !== targetId) return;
-
-  event.preventDefault();
-  navigate(targetId);
+document.addEventListener('click', event => {
+  if (event.target instanceof Element && event.target.closest('.home-work-link')) openMobileMenu();
 });
 
-document.querySelectorAll('.home-work-link').forEach(link => {
-  link.addEventListener('click', openMobileMenu);
-});
-
-window.addEventListener('popstate', (event) => {
-  showSection(event.state?.section || toSection(getPathRoute() || 'home'), false);
+window.addEventListener('popstate', () => {
+  if (window.location.pathname === pagePath(section.id)) syncRouteControlsFromUrl();
+  else goTo(window.location.pathname, false);
 });
 
 function initRouteControl(control, section, valueKey, apply) {
@@ -295,7 +265,7 @@ function initRouteControl(control, section, valueKey, apply) {
     });
     apply(valueOf(button));
     updatePinnedFilter();
-    if (updateUrl) updateRouteControlQuery(section.id, valueOf(button), valueOf(defaultButton));
+    if (updateUrl) updateRouteControlQuery(valueOf(button), valueOf(defaultButton));
   }
 
   routeControls.set(section.id, {
@@ -587,7 +557,6 @@ document.getElementById('themeToggleMobile')?.addEventListener('click', toggleTh
 const cursorFollower = document.getElementById('cursorFollower');
 const cursorVisibleQuery = window.matchMedia('(min-width: 1025px)');
 const coarsePointerQuery = window.matchMedia('(hover: none) and (pointer: coarse)');
-const reducedCursorMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 let mouseX = 0;
 let mouseY = 0;
 let followerX = 0;
@@ -604,7 +573,7 @@ function animateFollower() {
 }
 
 function syncCursorAnimation() {
-  const visible = !document.hidden && cursorVisibleQuery.matches && !coarsePointerQuery.matches && !reducedCursorMotionQuery.matches;
+  const visible = !document.hidden && cursorVisibleQuery.matches && !coarsePointerQuery.matches && !reducedMotionQuery.matches;
   if (visible && cursorFrame === null) {
     cursorFrame = requestAnimationFrame(animateFollower);
   } else if (!visible && cursorFrame !== null) {
@@ -617,13 +586,13 @@ document.addEventListener('mousemove', event => {
   mouseX = event.clientX;
   mouseY = event.clientY;
 });
-document.querySelectorAll('a, button').forEach(el => {
-  el.addEventListener('mouseenter', () => cursorFollower.classList.add('hovering'));
-  el.addEventListener('mouseleave', () => cursorFollower.classList.remove('hovering'));
+document.addEventListener('mouseover', event => {
+  cursorFollower.classList.toggle('hovering', Boolean(event.target.closest?.('a, button')));
 });
+document.documentElement.addEventListener('mouseleave', () => cursorFollower.classList.remove('hovering'));
 cursorVisibleQuery.addEventListener('change', syncCursorAnimation);
 coarsePointerQuery.addEventListener('change', syncCursorAnimation);
-reducedCursorMotionQuery.addEventListener('change', syncCursorAnimation);
+reducedMotionQuery.addEventListener('change', syncCursorAnimation);
 document.addEventListener('visibilitychange', syncCursorAnimation);
 syncCursorAnimation();
 
@@ -638,6 +607,8 @@ function renderStats(el, stars, forks) {
     '<span class="stat-badge"><svg viewBox="0 0 16 16" fill="currentColor"><path d="' + FORK_PATH + '"/></svg> ' + forks + '</span>';
 }
 
+const requestedStats = new Set();
+
 function initGitHubStats() {
   const refreshSort = () => routeControls.get('projects')?.refresh();
   document.querySelectorAll('.item-stats[data-repo]').forEach(el => {
@@ -651,7 +622,8 @@ function initGitHubStats() {
     const forks = parseInt(el.dataset.forks, 10);
     if (cached) renderStats(el, cached.stars, cached.forks);
     else if (!isNaN(stars) && !isNaN(forks)) renderStats(el, stars, forks);
-    if (cached && Date.now() - cached.ts < 86400000) return;
+    if ((cached && Date.now() - cached.ts < 86400000) || requestedStats.has(repo)) return;
+    requestedStats.add(repo);
 
     fetch('https://api.github.com/repos/' + repo)
       .then(response => response.json())
@@ -685,8 +657,14 @@ function initOrganizationLogos() {
   });
 }
 
-initOrganizationLogos();
-initSectionFilters();
-initProjectSort();
-initGitHubStats();
+function initSection() {
+  routeControls.clear();
+  initOrganizationLogos();
+  initSectionFilters();
+  initProjectSort();
+  initGitHubStats();
+}
+
+initSection();
+syncRouteControlsFromUrl();
 initLoadingSequence();

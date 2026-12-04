@@ -8,6 +8,7 @@
     const redirects = {"linkedin":"https://linkedin.com/in/osinachiokpara","github":"https://github.com/sin4ch","x":"https://x.com/sin4ch","twitter":"https://x.com/sin4ch","email":"mailto:okparaosi17@gmail.com","resume":"https://drive.google.com/file/d/1L5ceYqwEsZa2TuNwEsT65-IAWpmQLh8Y/view"};
     const sections = ["projects","opensource","writing","talks","gallery","experience"];
     const route = location.pathname.replace(/^\/|\/$/g, '').toLowerCase();
+    if (!redirects[route]) try { sessionStorage.setItem('not-found', '1'); } catch {}
     location.replace(redirects[route] || (sections.includes(route) ? '/' + route + '/' : '/'));
   </script>
 </head>

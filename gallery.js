@@ -894,6 +894,7 @@
   });
 
   window.PortfolioGallery = {
+    loadGalleryData,
     preloadInitialImages,
     loadRemainingImages,
     buildGalleryGrid,

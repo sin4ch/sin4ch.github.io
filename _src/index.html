@@ -148,6 +148,7 @@
       background: #121212;
       color: #ffead3;
     }
+    html.from-site .loading-screen { display: none; }
     .loading-content { text-align: center; }
     .loading-percentage {
       display: inline-block;
@@ -161,6 +162,25 @@
   <link id="site-stylesheet" rel="preload" href="/styles.css" as="style"
     onload="this.onload=null;this.rel='stylesheet';this.dataset.loaded='true';window.dispatchEvent(new Event('site-styles-ready'))">
   <noscript><link rel="stylesheet" href="/styles.css"></noscript>
+  <script>
+    (() => {
+      try {
+        if (sessionStorage.getItem('not-found')) {
+          sessionStorage.removeItem('not-found');
+          return;
+        }
+        const type = performance.getEntriesByType('navigation')[0]?.type;
+        if (type === 'reload' ||
+            (type !== 'back_forward' && new URL(document.referrer).origin !== location.origin)) return;
+      } catch {
+        return;
+      }
+      document.documentElement.classList.replace('loading-active', 'from-site');
+      const stylesheet = document.getElementById('site-stylesheet');
+      stylesheet.setAttribute('blocking', 'render');
+      stylesheet.rel = 'stylesheet';
+    })();
+  </script>
 </head>
 <body>
 
@@ -171,6 +191,7 @@
   </div>
   <script>
     (() => {
+      if (document.documentElement.classList.contains('from-site')) return;
       const percentage = document.getElementById('loading-percentage');
       const phaseNames = ['styles', 'scripts', 'manifest', 'previews', 'carousel'];
       const baseWeights = { styles: 12, scripts: 12, manifest: 16, previews: 10, carousel: 44 };

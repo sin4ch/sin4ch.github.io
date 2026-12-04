@@ -106,7 +106,7 @@ function rewriteAll(html, pattern, label, rewrite) {
   const result = html.replace(pattern, (match, attributes, id) => {
     if (!pageIds.includes(id)) return match;
     count += 1;
-    return rewrite(attributes, id);
+    return rewrite(attributes, id, match);
   });
   if (count !== pageIds.length) {
     throw new Error(`Expected ${pageIds.length} ${label}, found ${count}`);
@@ -135,24 +135,18 @@ function renderTemplate() {
 
 function renderPage(template, page) {
   const isHome = page.id === 'home';
-  let html = rewriteAll(template, /<section\b(\s+id="([a-z]+)"[^>]*)>/g, 'sections', (attributes, id) => {
-    const title = pages.find(other => other.id === id).title;
-    const rest = setActiveClass(attributes.replace(/\s+id="[a-z]+"/, ''), id === page.id);
-    return `<section id="${id}" data-title="${escapeAttr(title)}"${rest}>`;
-  });
+  let html = rewriteAll(template, /[ \t]*<section\b(\s+id="([a-z]+)"[^>]*)>[\s\S]*?<\/section>\n+/g, 'sections', (attributes, id, block) =>
+    id === page.id ? block.trimEnd().replace(/<section\b[^>]*>/, `<section${setActiveClass(attributes, true)}>`) + '\n' : ''
+  );
 
-  if (!isHome) {
+  if (isHome) {
+    html = replaceOrFail(html, /<html lang="en" class="loading-active">/, '<html lang="en" class="loading-active home-active">', 'home html class');
+  } else {
     html = replaceOrFail(
       html,
       /<span class="mobile-section-title" id="mobileSectionTitle"><\/span>/,
       `<h1 class="mobile-section-title" id="mobileSectionTitle">${escapeHtml(page.heading)}</h1>`,
       'mobile route heading'
-    );
-    html = replaceOrFail(
-      html,
-      /<h1 class="home-name">([\s\S]*?)<\/h1>/,
-      '<span class="home-name">$1</span>',
-      'inactive home heading'
     );
   }
 
@@ -217,6 +211,7 @@ function renderNotFound() {
     const redirects = ${JSON.stringify(redirects)};
     const sections = ${JSON.stringify(sections)};
     const route = location.pathname.replace(/^\\/|\\/$/g, '').toLowerCase();
+    if (!redirects[route]) try { sessionStorage.setItem('not-found', '1'); } catch {}
     location.replace(redirects[route] || (sections.includes(route) ? '/' + route + '/' : '/'));
   </script>
 </head>
@@ -243,7 +238,7 @@ function renderSitemap(emit, pageHtml) {
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
   const gallery = JSON.parse(fs.readFileSync(path.join(ROOT, 'gallery', 'gallery.json'), 'utf8'));
   const assets = new Set(['styles.css', 'main.js', 'gallery.js', 'gallery/gallery.json', 'site.webmanifest']);
-  for (const match of pageHtml.get('home').matchAll(/(?:src|href)="\/([^"?#]+)(?:[^"]*)"/g)) {
+  for (const match of [...pageHtml.values()].join('').matchAll(/(?:src|href)="\/([^"?#]+)(?:[^"]*)"/g)) {
     const file = path.join(ROOT, match[1]);
     if (fs.existsSync(file) && fs.statSync(file).isFile()) assets.add(match[1]);
   }
