@@ -1,0 +1,14 @@
+/gallery/img-*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+
+/gallery/thumbs/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+
+/assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+
+/fonts/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+
+https://:worker.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex
