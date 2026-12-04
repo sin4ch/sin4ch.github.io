@@ -1,3 +1,5 @@
 Site content lives in `_src/content.json` and the page layout in `_src/index.html`. Do not edit the generated files by hand: `index.html`, the section folders' `index.html`, `404.html`, the redirect pages (`linkedin.html` and the others) and `sitemap.xml`.
 
 After every project change, run `bun scripts/generate-route-pages.js` to rebuild all generated pages and the sitemap before finishing.
+
+Every push to `master` deploys the site to Cloudflare Workers through `.github/workflows/deploy.yml`. `wrangler.jsonc` configures it, `.assetsignore` lists files that must not be published, and `_headers` sets caching.
