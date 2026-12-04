@@ -151,10 +151,6 @@ async function goTo(path, push = true) {
   if (request !== latestGoTo) return;
   const swap = () => {
     window.PortfolioGallery.closeLightbox();
-    sidebar.style.transition = 'none';
-    closeMobileMenu();
-    sidebar.offsetHeight;
-    sidebar.style.transition = '';
     const next = document.importNode(page.querySelector('section.active'), true);
     section.replaceWith(next);
     section = next;
@@ -175,7 +171,10 @@ async function goTo(path, push = true) {
     window.PortfolioGallery.buildGalleryGrid();
     showPage();
   };
-  if (document.startViewTransition && !reducedMotionQuery.matches) document.startViewTransition(swap).ready.catch(() => {});
+  if (sidebar.classList.contains('menu-open')) {
+    closeMobileMenu();
+    swap();
+  } else if (document.startViewTransition && !reducedMotionQuery.matches) document.startViewTransition(swap).ready.catch(() => {});
   else swap();
 }
 
