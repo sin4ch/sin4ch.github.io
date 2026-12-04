@@ -130,13 +130,9 @@
     loader.fetchPriority = priority;
 
     state.promise = new Promise((resolve, reject) => {
-      loader.addEventListener('load', async () => {
-        try {
-          if (loader.decode) await loader.decode();
-        } catch (error) {}
+      loader.addEventListener('load', () => {
         state.status = 'loaded';
         recordDuration(performance.now() - startedAt);
-        maybeWarmCarousel();
         resolve(state);
       }, { once: true });
       loader.addEventListener('error', () => {
@@ -204,15 +200,9 @@
     try {
       await requestImage(imageData, priority);
       if (!original.src) original.src = imageData.url;
-      if (priority === 'high') original.fetchPriority = 'high';
-      try {
-        if (original.decode) await original.decode();
-      } catch (error) {}
       container.classList.add('is-sharp');
       stopLoadingAnimation(container);
-      window.setTimeout(() => {
-        if (container.classList.contains('is-sharp')) preview.removeAttribute('src');
-      }, 100);
+      original.decode().catch(() => {}).then(() => preview.removeAttribute('src'));
       return true;
     } catch (error) {
       markFailed(container);
@@ -292,7 +282,7 @@
   function startGalleryDownloads() {
     if (galleryDownloadsStarted || !galleryImages.length) return;
     galleryDownloadsStarted = true;
-    const firstGroupSize = getColumnCount();
+    const firstGroupSize = getColumnCount() * 3;
 
     galleryImages.forEach((imageData, index) => {
       requestImage(imageData, index < firstGroupSize ? 'high' : 'auto')
@@ -463,12 +453,6 @@
 
   function loadRemainingImages() {
     startGalleryDownloads();
-    if (getConnectionProfile() === 'fast') warmCarouselCompletely();
-    else warmCarouselViewport();
-  }
-
-  function maybeWarmCarousel() {
-    if (fastCarouselWarmScheduled || !carouselImages.length || getConnectionProfile() !== 'fast') return;
     warmCarouselCompletely();
   }
 

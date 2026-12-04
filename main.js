@@ -53,9 +53,9 @@ async function initLoadingSequence() {
     window.PortfolioGallery.buildGalleryGrid();
     mainWrapper.classList.add('visible');
     showPage();
+    prefetchPages();
     window.PortfolioGallery.loadPhotoCarousel();
     window.PortfolioGallery.loadRemainingImages();
-    prefetchPages();
     return;
   }
   loadingProgress.report('scripts');
@@ -67,8 +67,8 @@ async function initLoadingSequence() {
   loadingProgress.complete();
   await loadingProgress.waitFor(99.5);
   completeLoading();
-  window.PortfolioGallery.loadRemainingImages();
   prefetchPages();
+  window.PortfolioGallery.loadRemainingImages();
 }
 
 function completeLoading() {
@@ -104,6 +104,7 @@ function showPage() {
 }
 
 const pages = new Map();
+const preloadedImages = [];
 const pagePath = id => id === 'home' ? '/' : `/${id}/`;
 const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -114,7 +115,16 @@ function loadPage(path) {
         if (!response.ok) throw new Error(`Could not load ${path}`);
         return response.text();
       })
-      .then(html => new DOMParser().parseFromString(html, 'text/html'))
+      .then(html => {
+        const page = new DOMParser().parseFromString(html, 'text/html');
+        page.querySelectorAll('section img[src]').forEach(img => {
+          const image = new Image();
+          image.fetchPriority = 'high';
+          image.src = img.getAttribute('src');
+          preloadedImages.push(image);
+        });
+        return page;
+      })
       .catch(error => {
         pages.delete(path);
         throw error;
