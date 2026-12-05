@@ -1,7 +1,5 @@
 # Local preview settings and generated tool output
-/vite.config.js
 node_modules/
-/.vite/
 /dist/
 /coverage/
 /playwright-report/

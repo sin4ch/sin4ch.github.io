@@ -262,8 +262,6 @@ function renderSitemap(emit, pageHtml) {
   const entries = pages.map(page => `  <url>
     <loc>${SITE_URL}${pagePath(page)}</loc>
     <lastmod>${next[page.id].lastmod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>${page.priority}</priority>
   </url>`).join('\n');
 
   emit(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>

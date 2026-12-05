@@ -4,56 +4,49 @@
       "id": "home",
       "title": "Osinachi Okpara - AI Developer Advocate and Software Engineer",
       "description": "Osinachi Okpara is a software engineer, developer advocate and AWS Community Builder, passionate about agentic AI, cloud engineering, and open-source software.",
-      "image": "/assets/brand/social-preview.png",
-      "priority": "1.0"
+      "image": "/assets/brand/social-preview.png"
     },
     {
       "id": "projects",
       "title": "Projects - Osinachi Okpara",
       "heading": "Projects",
       "description": "Selected software, AI, infrastructure, and open-source projects by Osinachi Okpara.",
-      "image": "/assets/brand/social-preview-projects.png",
-      "priority": "0.8"
+      "image": "/assets/brand/social-preview-projects.png"
     },
     {
       "id": "opensource",
       "title": "Open Source - Osinachi Okpara",
       "heading": "Open Source",
       "description": "Open-source contributions by Osinachi Okpara across developer tooling, documentation, AI, and infrastructure projects.",
-      "image": "/assets/brand/social-preview-opensource.png",
-      "priority": "0.8"
+      "image": "/assets/brand/social-preview-opensource.png"
     },
     {
       "id": "writing",
       "title": "Writing - Osinachi Okpara",
       "heading": "Writing",
       "description": "Articles by Osinachi Okpara on AI, cloud infrastructure, DevOps, developer tools, and technology systems.",
-      "image": "/assets/brand/social-preview-writing.png",
-      "priority": "0.8"
+      "image": "/assets/brand/social-preview-writing.png"
     },
     {
       "id": "talks",
       "title": "Speaking and Hosting - Osinachi Okpara",
       "heading": "Speaking & Hosting",
       "description": "Speaking and hosting engagements by Osinachi Okpara at developer, cloud, AI, and community events.",
-      "image": "/assets/brand/social-preview-talks.png",
-      "priority": "0.7"
+      "image": "/assets/brand/social-preview-talks.png"
     },
     {
       "id": "gallery",
       "title": "Gallery - Osinachi Okpara",
       "heading": "Gallery",
       "description": "A personal gallery of Osinachi Okpara at conferences, community events, talks, and technology gatherings.",
-      "image": "/assets/brand/social-preview.png",
-      "priority": "0.6"
+      "image": "/assets/brand/social-preview.png"
     },
     {
       "id": "experience",
       "title": "Experience - Osinachi Okpara",
       "heading": "Experience",
       "description": "Professional experience by Osinachi Okpara across software engineering, developer advocacy, technical writing, and community building.",
-      "image": "/assets/brand/social-preview.png",
-      "priority": "0.8"
+      "image": "/assets/brand/social-preview.png"
     }
   ],
   "redirects": {
