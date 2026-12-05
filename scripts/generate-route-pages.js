@@ -183,26 +183,30 @@ function renderPage(template, page) {
   return html;
 }
 
-function renderRedirect(name, target) {
-  const href = escapeAttr(target);
+// Cloudflare's _redirects only accepts https targets, so others (mailto) get a small page.
+const isWebLink = target => target.startsWith('https://');
+
+function renderRedirects() {
+  return Object.entries(redirects).filter(([, target]) => isWebLink(target))
+    .map(([name, target]) => `/${name} ${target} 302`).join('\n') + '\n';
+}
+
+function renderRedirectPage(target) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>${escapeHtml(name)} - Osinachi Okpara</title>
   <meta name="robots" content="noindex">
-  <meta http-equiv="refresh" content="0; url=${href}">
   <script>location.replace(${JSON.stringify(target)});</script>
 </head>
 <body>
-  <a href="${href}">${href}</a>
+  <a href="${escapeAttr(target)}">${escapeHtml(target)}</a>
 </body>
 </html>
 `;
 }
 
 function renderNotFound() {
-  const sections = pageIds.filter(id => id !== 'home');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -210,11 +214,12 @@ function renderNotFound() {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Page Not Found - Redirecting...</title>
   <script>
-    const redirects = ${JSON.stringify(redirects)};
-    const sections = ${JSON.stringify(sections)};
-    const route = location.pathname.replace(/^\\/|\\/$/g, '').toLowerCase();
-    if (!redirects[route]) try { sessionStorage.setItem('not-found', '1'); } catch {}
-    location.replace(redirects[route] || (sections.includes(route) ? '/' + route + '/' : '/'));
+    const route = location.pathname.toLowerCase().replace(/(.)\\/$/, '$1');
+    if (route !== location.pathname) location.replace(route + location.search);
+    else {
+      try { sessionStorage.setItem('not-found', '1'); } catch {}
+      location.replace('/');
+    }
   </script>
 </head>
 <body>
@@ -277,8 +282,9 @@ function getGeneratedFiles() {
   for (const [id, html] of pageHtml) {
     emit(path.join(ROOT, id === 'home' ? '' : id, 'index.html'), html);
   }
+  emit(path.join(ROOT, '_redirects'), renderRedirects());
   for (const [name, target] of Object.entries(redirects)) {
-    emit(path.join(ROOT, `${name}.html`), renderRedirect(name, target));
+    if (!isWebLink(target)) emit(path.join(ROOT, `${name}.html`), renderRedirectPage(target));
   }
   emit(path.join(ROOT, '404.html'), renderNotFound());
   emit(path.join(ROOT, 'gallery', 'previews.json'),
