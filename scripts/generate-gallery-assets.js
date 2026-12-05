@@ -3,7 +3,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const MANIFEST_PATH = path.join(ROOT, 'gallery', 'gallery.json');
+const MANIFEST_PATH = path.join(ROOT, '_src', 'gallery.json');
 const THUMBS_DIR = path.join(ROOT, 'gallery', 'thumbs');
 const PREVIEW_WIDTH = 64;
 const PREVIEW_QUALITY = 55;

@@ -106,7 +106,6 @@
 
   <title>Osinachi Okpara - AI Developer Advocate and Software Engineer</title>
   <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/gallery/gallery.json" as="fetch" crossorigin>
   <link rel="preload" href="/gallery.js" as="script">
   <link rel="preload" href="/main.js" as="script">
   <style>
@@ -176,6 +175,38 @@
       const stylesheet = document.getElementById('site-stylesheet');
       stylesheet.setAttribute('blocking', 'render');
       stylesheet.rel = 'stylesheet';
+    })();
+  </script>
+  <script>
+    (() => {
+      const photos = {{gallery-photos}}.map(([id, width, height, fileSize]) => ({
+        id, width, height, fileSize,
+        url: `/gallery/img-${id}.webp`,
+        title: `Gallery photo ${id}`,
+        preview: ''
+      }));
+      const shuffle = (list) => {
+        const result = [...list];
+        for (let i = result.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [result[i], result[j]] = [result[j], result[i]];
+        }
+        return result;
+      };
+      const carousel = shuffle(photos);
+      window.GalleryPhotos = { gallery: shuffle(photos), carousel };
+      if (document.documentElement.classList.contains('from-site')) return;
+      let coveredWidth = 0;
+      for (const [index, photo] of carousel.entries()) {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'image';
+        link.href = photo.url;
+        link.fetchPriority = 'high';
+        document.head.append(link);
+        coveredWidth += photo.width / photo.height * 200 + 8;
+        if (coveredWidth >= window.innerWidth && index >= 1) break;
+      }
     })();
   </script>
 </head>

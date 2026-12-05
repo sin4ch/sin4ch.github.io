@@ -51,7 +51,6 @@ async function initLoadingSequence() {
     await loadingProgress.waitFor(99.5);
     loadingPercentage.textContent = '100%';
   }
-  await window.PortfolioGallery.loadGalleryData();
   window.PortfolioGallery.buildGalleryGrid();
   prefetchPages();
   window.PortfolioGallery.loadRemainingImages();

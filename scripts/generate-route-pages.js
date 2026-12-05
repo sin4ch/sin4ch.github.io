@@ -11,6 +11,7 @@ const LINK = 'target="_blank" rel="noopener"';
 const content = JSON.parse(fs.readFileSync(path.join(SOURCE_DIR, 'content.json'), 'utf8'));
 const { pages, redirects } = content;
 const pageIds = pages.map(page => page.id);
+const gallery = JSON.parse(fs.readFileSync(path.join(SOURCE_DIR, 'gallery.json'), 'utf8'));
 
 function escapeAttr(value) {
   return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -130,7 +131,8 @@ function renderTemplate() {
   for (const name of Object.keys(renderers)) {
     html = replaceOrFail(html, new RegExp(`\\{\\{${name}\\}\\}`), () => renderSection(name), `${name} items`);
   }
-  return html;
+  const photos = gallery.images.map(image => [image.id, image.width, image.height, image.fileSize]);
+  return replaceOrFail(html, /\{\{gallery-photos\}\}/, () => JSON.stringify(photos), 'gallery photos');
 }
 
 function renderPage(template, page) {
@@ -236,8 +238,7 @@ function renderSitemap(emit, pageHtml) {
     ? JSON.parse(fs.readFileSync(SITEMAP_STATE_PATH, 'utf8'))
     : {};
   const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
-  const gallery = JSON.parse(fs.readFileSync(path.join(ROOT, 'gallery', 'gallery.json'), 'utf8'));
-  const assets = new Set(['styles.css', 'main.js', 'gallery.js', 'gallery/gallery.json', 'site.webmanifest']);
+  const assets = new Set(['styles.css', 'main.js', 'gallery.js', 'site.webmanifest']);
   for (const match of [...pageHtml.values()].join('').matchAll(/(?:src|href)="\/([^"?#]+)(?:[^"]*)"/g)) {
     const file = path.join(ROOT, match[1]);
     if (fs.existsSync(file) && fs.statSync(file).isFile()) assets.add(match[1]);
@@ -280,6 +281,8 @@ function getGeneratedFiles() {
     emit(path.join(ROOT, `${name}.html`), renderRedirect(name, target));
   }
   emit(path.join(ROOT, '404.html'), renderNotFound());
+  emit(path.join(ROOT, 'gallery', 'previews.json'),
+    JSON.stringify(Object.fromEntries(gallery.images.map(image => [image.id, image.preview]))) + '\n');
   renderSitemap(emit, pageHtml);
   return files;
 }

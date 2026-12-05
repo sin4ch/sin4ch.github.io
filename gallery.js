@@ -5,9 +5,8 @@
   const STORY_DURATION = 5000;
   const CAROUSEL_SPEED = 48;
 
-  let galleryData = null;
-  let galleryImages = [];
-  let carouselImages = [];
+  const galleryImages = window.GalleryPhotos.gallery;
+  const carouselImages = window.GalleryPhotos.carousel;
   let galleryColumns = [];
   let columnHeights = [];
   let galleryElements = [];
@@ -87,32 +86,28 @@
     return (imageData.width / imageData.height) * 200 + 8;
   }
 
-  function shuffle(images) {
-    const result = [...images];
-    for (let i = result.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [result[i], result[j]] = [result[j], result[i]];
+  function fillPreview({ el, preview, imageData }) {
+    if (imageData.preview && !el.classList.contains('is-sharp') && !preview.getAttribute('src')) {
+      preview.src = imageData.preview;
     }
-    return result;
   }
 
-  async function loadGalleryData() {
-    if (galleryData) return galleryData;
-    try {
-      const response = await fetch('/gallery/gallery.json');
-      if (!response.ok) throw new Error('Gallery manifest request failed');
-      const data = await response.json();
-      if (data.images && data.images.length > 0) {
-        galleryData = data;
-        galleryImages = shuffle(data.images);
-        carouselImages = shuffle(data.images);
-      }
-    } catch (error) {
-      galleryData = { images: [] };
-      galleryImages = [];
-      carouselImages = [];
-    }
-    return galleryData;
+  function loadPreviews() {
+    fetch('/gallery/previews.json')
+      .then(response => response.ok ? response.json() : {})
+      .then(previews => {
+        galleryImages.forEach(imageData => { imageData.preview = previews[imageData.id] || ''; });
+        galleryElements.forEach(fillPreview);
+        carouselSlides.forEach(fillPreview);
+        thumbButtons.forEach((button, index) => {
+          const { preview } = galleryImages[index];
+          if (preview) button.style.backgroundImage = `url("${preview}")`;
+        });
+        if (isLightboxOpen() && !lightbox.classList.contains('is-sharp') && !lightboxPreview.getAttribute('src')) {
+          lightboxPreview.src = galleryImages[currentImageIndex].preview;
+        }
+      })
+      .catch(() => {});
   }
 
   function requestImage(imageData, priority = 'auto') {
@@ -155,7 +150,7 @@
   function createImageLayers(imageData, context) {
     const preview = document.createElement('img');
     preview.className = 'progressive-image-preview';
-    preview.src = imageData.preview || '';
+    if (imageData.preview) preview.src = imageData.preview;
     preview.alt = '';
     preview.setAttribute('aria-hidden', 'true');
     preview.decoding = 'async';
@@ -382,7 +377,6 @@
 
   async function preloadInitialImages(progress) {
     const startedAt = performance.now();
-    await loadGalleryData();
     progress.report('manifest');
     if (!galleryImages.length) {
       progress.report('previews');
@@ -402,6 +396,8 @@
     let sharpCount = 0;
     let sharpCoverage = 0;
     let finished = false;
+    let passedMinimum = false;
+    let passedSoftLimit = false;
 
     await new Promise((resolve) => {
       const finish = () => {
@@ -410,11 +406,8 @@
         resolve();
       };
       const checkReadiness = () => {
-        const elapsed = performance.now() - startedAt;
         const hasFullCoverage = sharpCoverage >= targetWidth;
-        const passedSoftLimit = elapsed >= SOFT_LOADER_MS && sharpCount >= 1;
-        const passedHardLimit = elapsed >= HARD_LOADER_MS;
-        if (elapsed >= MINIMUM_LOADER_MS && (hasFullCoverage || passedSoftLimit || passedHardLimit)) finish();
+        if (passedMinimum && (hasFullCoverage || (passedSoftLimit && sharpCount >= 1))) finish();
       };
 
       const scheduleFromStart = (deadline, callback) => {
@@ -422,8 +415,8 @@
         window.setTimeout(callback, Math.max(0, deadline - elapsed));
       };
 
-      scheduleFromStart(MINIMUM_LOADER_MS, checkReadiness);
-      scheduleFromStart(SOFT_LOADER_MS, checkReadiness);
+      scheduleFromStart(MINIMUM_LOADER_MS, () => { passedMinimum = true; checkReadiness(); });
+      scheduleFromStart(SOFT_LOADER_MS, () => { passedSoftLimit = true; checkReadiness(); });
       scheduleFromStart(HARD_LOADER_MS, finish);
 
       criticalImages.forEach((imageData) => {
@@ -445,6 +438,7 @@
       });
     });
     progress.report('carousel');
+    loadPreviews();
   }
 
   function waitUntil(timestamp) {
@@ -671,7 +665,8 @@
     stopStoryTimer();
     setChromeHidden(false);
     lightbox.classList.remove('is-sharp', 'image-load-failed');
-    lightboxPreview.src = imageData.preview || '';
+    if (imageData.preview) lightboxPreview.src = imageData.preview;
+    else lightboxPreview.removeAttribute('src');
     setImageDimensions(lightboxPreview, imageData);
     lightboxImg.removeAttribute('src');
     lightboxImg.alt = imageData.title || 'Gallery photo';
@@ -873,12 +868,12 @@
   }
 
   bindLightboxEvents();
+  if (document.documentElement.classList.contains('from-site')) loadPreviews();
   reducedMotionQuery.addEventListener('change', () => {
     if (isLightboxOpen() && lightbox.classList.contains('is-sharp')) startStoryTimer();
   });
 
   window.PortfolioGallery = {
-    loadGalleryData,
     preloadInitialImages,
     loadRemainingImages,
     buildGalleryGrid,
